@@ -15,7 +15,12 @@ En fristående svensk PWA för träning och enkel mat. Appen är byggd med vanli
 - Registrering av känsla, träningsvärk och ryggkänsla efter passet.
 - Mjuk påminnelse för två valfria träningsdagar, med flytta/hoppa över.
 - Progress med pass per vecka, viktkurva per övning, personbästa, milstolpar och känsla-översikt. Mina pass samlar sparade pass och historik.
-- Mat uppdelat i Recept | Veckomeny | Inköpslista.
+- Mat uppdelat i Recept | Vad kan jag laga? | Veckomeny | Inköpslista. Under Vad kan jag laga? markeras standardsaker och kyl/frys-innehåll (samma lista som skafferiet), och appen visar egna recept som kan lagas direkt, recept där 1–2 ingredienser saknas med knapp för att lägga saknat på inköpslistan, samt Köket-kort matchade på huvudingrediens.
+- Egna övningar/maskiner kan läggas till i passbyggaren med namn, muskelgrupp, utrustning, beskrivning och valfri bild (krympas och sparas lokalt). De fungerar i bibliotek, filter, egna pass, fokuspass och loggning, kan redigeras och tas bort, och följer med utan bild i delningskoden till en kompis.
+- Veckans lilla mål på startsidan: en ring som fylls av veckans pass, standard 2 per vecka, justerbart 1–5 under Inställningar, utan streak som nollställs.
+- Matlådepåminnelse: markera Matlåda på dagar i veckomenyn så visas ”Packa matlådan ikväll” från kl. 16 kvällen innan, med ”Klart, den är packad” och ”Påminn mig senare”.
+- Tre färgteman under Inställningar (kugghjul i bottenmenyn): Ljust, Standard och Moody. Inställningar samlar också veckomål, set per övning, träningsdagar/påminnelse, smaklista och kroppsloggens av/på.
+- Peppkompisen Peppis på startsidan: en rund sittande figur (björn, kanin, katt eller groda) som kan anpassas med färg, accessoar och namn under Inställningar, säger mjuka pepprader och firar efter avslutat pass.
 - Köket.se-recept som länkkort: handplockad pool med 22 kort, sex roterar per ISO-vecka, källhänvisning och knapp till originalet. Ingen recepttext, inga ingredienser och inga bilder kopieras från Köket.se. Bilderna är fria Pexels-bilder som liknar rätten, märkta Inspirationsbild med fotokredit. Egna Köket-länkar kan läggas in.
 - Appens egna billiga, enkla och kalorisnåla recept med ungefärliga kalorier och protein, favoriter, veckomeny, matlådemärkning och portionsknappar för 1, 2 och 4 portioner.
 - Recepten innehåller inga bönor, inga hela kikärtor, ingen majs och inga ärtor. Kikärtsbiffar, falafel och hummus ingår.

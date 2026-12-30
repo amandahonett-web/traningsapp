@@ -24,6 +24,7 @@
   </header>
 
   <div id="reminderBanner" class="banner" hidden></div>
+  <div id="lunchboxBanner" class="banner" hidden></div>
 
   <main>
     <!-- TRÄNING -->
@@ -54,6 +55,25 @@
         <p class="muted small">Två pass i veckan räcker bra i början, ungefär 30–45 minuter. Välj en vikt där du har 3–4 repetitioner kvar i tanken – inga jättetunga lyft.</p>
       </div>
 
+      <section class="card peppis-card" aria-labelledby="peppisHeading">
+        <button id="peppisBtn" class="peppis-btn" type="button" aria-label="Tryck på peppkompisen för en ny pepprad">
+          <span id="peppisFigure" aria-hidden="true"></span>
+          <span class="peppis-text">
+            <strong id="peppisHeading">Peppis</strong>
+            <span id="peppisLine" class="muted">Jag är här, vi tar det lugnt idag.</span>
+          </span>
+        </button>
+      </section>
+
+      <section class="card weekly-goal-card" aria-labelledby="weeklyGoalHeading">
+        <div id="weeklyGoalRing" aria-hidden="true"></div>
+        <div>
+          <h2 id="weeklyGoalHeading">Veckans lilla mål</h2>
+          <p id="weeklyGoalText" class="muted"></p>
+          <p class="muted small">Målet ändras under Inställningar. En lugnare vecka nollställer ingenting.</p>
+        </div>
+      </section>
+
       <section class="card" aria-labelledby="stretchHeading">
         <h2 id="stretchHeading">Stretch &amp; rörlighet</h2>
         <div class="sub-tabs" role="tablist" aria-label="Stretch före eller efter">
@@ -74,6 +94,37 @@
             <option>Matta</option><option>Konditionsmaskin</option><option>Kroppsvikt</option>
           </select>
         </label>
+        <div class="button-row">
+          <button id="openCustomExerciseBtn" class="secondary-btn" type="button">Lägg till egen övning</button>
+        </div>
+        <form id="customExerciseForm" class="card inset-card" hidden>
+          <h3 id="customExerciseHeading">Egen övning eller maskin</h3>
+          <label>Namn <input id="customExName" required placeholder="T.ex. Min favoritmaskin"></label>
+          <div class="grid2">
+            <label>Muskelgrupp
+              <select id="customExMuscle">
+                <option>Ben</option><option>Rumpa &amp; höfter</option><option>Bröst</option>
+                <option>Rygg</option><option>Nedre rygg &amp; bål</option>
+                <option>Axlar &amp; armar</option><option>Kondition</option>
+              </select>
+            </label>
+            <label>Utrustning
+              <select id="customExEquipment">
+                <option>Maskin</option><option>Kabel</option><option>Matta</option>
+                <option>Konditionsmaskin</option><option>Kroppsvikt</option>
+              </select>
+            </label>
+          </div>
+          <label>Beskrivning <textarea id="customExDescription" rows="3" placeholder="Hur gör man övningen? Var finns maskinen?"></textarea></label>
+          <label>Bild (valfritt) <input id="customExImage" type="file" accept="image/*"></label>
+          <p class="muted small">Bilden krymps och sparas bara på din telefon. Stora bilder kan ta plats i telefonens lagring.</p>
+          <div id="customExPreview"></div>
+          <div class="button-row">
+            <button class="primary-btn" type="submit">Spara övningen</button>
+            <button id="customExCancelBtn" class="ghost-btn" type="button">Avbryt</button>
+          </div>
+          <p id="customExMessage" role="status"></p>
+        </form>
         <div id="builderLibrary"></div>
         <h3>Valda övningar <span id="builderCount" class="muted"></span></h3>
         <div id="builderSelected"></div>
@@ -161,6 +212,7 @@
         <p>Enkla, kalorisnåla recept med bra protein. Inga bönor, inga hela kikärtor, ingen majs och inga ärtor. Kikärtsbiffar, falafel och hummus är däremot med.</p>
         <div class="sub-tabs" role="tablist" aria-label="Mat">
           <button type="button" data-food-tab="recipes" class="sub-tab active">Recept</button>
+          <button type="button" data-food-tab="cook" class="sub-tab">Vad kan jag laga?</button>
           <button type="button" data-food-tab="menu" class="sub-tab">Veckomeny</button>
           <button type="button" data-food-tab="shopping" class="sub-tab">Inköpslista</button>
         </div>
@@ -197,10 +249,29 @@
         <div id="recipeList"></div>
       </div>
 
+      <div id="food-cook" class="food-panel" hidden>
+        <section class="card" aria-labelledby="cookHeading">
+          <h2 id="cookHeading">Vad kan jag laga?</h2>
+          <p class="muted">Markera standardsakerna du alltid har hemma och vad som finns i kyl och frys just nu. Samma lista som skafferiet under Inköpslista.</p>
+          <h3>Standardsaker hemma</h3>
+          <div id="staplesQuick" class="chip-row"></div>
+          <h3>I kyl &amp; frys just nu</h3>
+          <div id="fridgeQuick" class="chip-row"></div>
+          <form id="cookPantryForm" class="inline-form">
+            <label class="sr-only" for="cookPantryInput">Lägg till vara hemma</label>
+            <input id="cookPantryInput" placeholder="T.ex. kycklingfilé">
+            <select id="cookPantryPlace" aria-label="Plats"><option>Skafferi</option><option>Frys</option><option>Kyl</option></select>
+            <button class="secondary-btn" type="submit">Lägg till</button>
+          </form>
+          <button id="cookSearchBtn" class="primary-btn big-btn" type="button">Vad kan jag laga?</button>
+          <div id="cookResults"></div>
+        </section>
+      </div>
+
       <div id="food-menu" class="food-panel" hidden>
         <section class="card" aria-labelledby="menuHeading">
           <h2 id="menuHeading">Veckomeny</h2>
-          <p class="muted">Välj rätter för veckan. Egna recept lägger ingredienser på inköpslistan; Köket-kort öppnas hos Köket.se för mått och inköp.</p>
+          <p class="muted">Välj rätter för veckan och markera Matlåda på dagar du vill ta med mat. Då påminner appen dig kvällen innan att packa den. Egna recept lägger ingredienser på inköpslistan; Köket-kort öppnas hos Köket.se för mått och inköp.</p>
           <div id="menuList"></div>
           <div class="button-row">
             <button id="suggestMenuBtn" class="secondary-btn" type="button">Föreslå meny</button>
@@ -322,12 +393,47 @@
       </div>
     </section>
 
-    <!-- MER -->
+    <!-- INSTÄLLNINGAR -->
     <section id="view-more" class="view" aria-labelledby="moreHeading">
       <div class="card intro-card">
-        <h2 id="moreHeading">Mer</h2>
+        <h2 id="moreHeading">Inställningar</h2>
         <p>All data sparas bara i den här webbläsaren på din telefon. Ingen inloggning och ingen server.</p>
       </div>
+      <section class="card" aria-labelledby="themeHeading">
+        <h2 id="themeHeading">Färgtema</h2>
+        <div class="theme-row" role="group" aria-label="Välj färgtema">
+          <button type="button" class="theme-btn" data-theme-choice="light"><span class="theme-swatches light-swatches" aria-hidden="true"></span>Ljust</button>
+          <button type="button" class="theme-btn" data-theme-choice="standard"><span class="theme-swatches standard-swatches" aria-hidden="true"></span>Standard</button>
+          <button type="button" class="theme-btn" data-theme-choice="moody"><span class="theme-swatches moody-swatches" aria-hidden="true"></span>Moody</button>
+        </div>
+      </section>
+      <section class="card" aria-labelledby="avatarHeading">
+        <h2 id="avatarHeading">Din peppkompis</h2>
+        <div id="avatarPreview" class="avatar-preview" aria-hidden="true"></div>
+        <label>Namn <input id="avatarName" maxlength="24" placeholder="Peppis"></label>
+        <h3>Djur</h3>
+        <div id="avatarAnimals" class="chip-row" role="group" aria-label="Välj djur"></div>
+        <h3>Färg</h3>
+        <div id="avatarColors" class="chip-row" role="group" aria-label="Välj färg"></div>
+        <h3>Accessoar</h3>
+        <div id="avatarAccessories" class="chip-row" role="group" aria-label="Välj accessoar"></div>
+      </section>
+      <section class="card" aria-labelledby="goalSettingsHeading">
+        <h2 id="goalSettingsHeading">Veckans lilla mål</h2>
+        <label>Pass per vecka
+          <select id="weeklyGoalSelect">
+            <option value="1">1 pass</option><option value="2">2 pass</option>
+            <option value="3">3 pass</option><option value="4">4 pass</option><option value="5">5 pass</option>
+          </select>
+        </label>
+        <label>Set per övning i Pass A/B
+          <select id="defaultSetsSelect">
+            <option value="">Automatiskt (som programmet)</option>
+            <option value="2">2 set</option><option value="3">3 set</option>
+          </select>
+        </label>
+        <label class="check-row"><input type="checkbox" id="bodyLogToggleSettings"> Privat logg för kroppsmått och progressbilder (visas under Progress)</label>
+      </section>
       <section class="card">
         <h2>Mjuk påminnelse</h2>
         <p class="muted">Välj två dagar som brukar passa. Påminnelsen visas i appen – den kan flyttas eller hoppas över utan skuldkänsla.</p>
@@ -369,7 +475,7 @@
     <button type="button" data-view="food">Mat &amp; recept</button>
     <button type="button" data-view="progress">Progress</button>
     <button type="button" data-view="mypasses">Mina pass</button>
-    <button type="button" data-view="more">Mer</button>
+    <button type="button" data-view="more">⚙ Inställningar</button>
   </nav>
 
   <script src="app.js"></script>

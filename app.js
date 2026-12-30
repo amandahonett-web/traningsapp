@@ -105,7 +105,34 @@ const KOKET = [
  {id:"koket-mujaddara",name:"Mujaddara med tsatsiki",url:"https://www.koket.se/mujaddara-med-tsatsiki-nidals-linsgryta",desc:"Linser och bulgur med karamelliserad lök och tsatsiki.",time:"30 min",portions:"4 portioner",img:pexels(20476111),credit:"Foto: Pexels"}
 ];
 
-const defaultState = () => ({sessions:[],favorites:[],shopping:[],menu:{},reminderDays:[],snoozeUntil:"",bodyLogEnabled:false,measurements:[],photos:[],customPasses:[],pantry:[],customRecipeLinks:[]});
+/* Huvudingredienser för Köket-korten, bara för matchning i
+   "Vad kan jag laga?" – inga ingredienslistor kopieras från Köket.se. */
+const KOKET_TAGS = {
+  "koket-halloumigryta":["halloumi","linser","tomater"],
+  "koket-aubergine-masala":["aubergine","ris"],
+  "koket-spaghetti-morot":["spaghetti","pasta","morötter","tomater"],
+  "koket-linsgryta-lok":["linser","lök"],
+  "koket-stroganoff-aubergine":["aubergine","paprika","ris"],
+  "koket-tonfisksallad":["tonfisk","ägg","sallad"],
+  "koket-matvetesallad":["matvete","fetaost","tomater"],
+  "koket-cobbsallad":["kyckling","ägg","avokado","sallad"],
+  "koket-ljummen-matvete":["matvete","fetaost","granatäpple"],
+  "koket-chiapudding":["chiafrön","kvarg","bär"],
+  "koket-aggrora":["ägg"],
+  "koket-omeletter-form":["ägg","ost"],
+  "koket-overnight-oats":["havregryn","bär","yoghurt"],
+  "koket-blabarsgrot":["havregryn","blåbär","bär"],
+  "koket-froknacke":["avokado","tomater","fröknäcke"],
+  "koket-kyckling-rod-curry":["kyckling","ris"],
+  "koket-kyckling-broccoli":["kyckling","broccoli","ris"],
+  "koket-fiskgryta-bulgur":["fisk","bulgur","tomater"],
+  "koket-falafelbowl":["falafel","hummus","morötter"],
+  "koket-falafel-ugn":["falafel","hummus"],
+  "koket-smakrik-linsgryta":["linser","morötter"],
+  "koket-mujaddara":["linser","bulgur","lök","yoghurt"]
+};
+
+const defaultState = () => ({sessions:[],favorites:[],shopping:[],menu:{},reminderDays:[],snoozeUntil:"",bodyLogEnabled:false,measurements:[],photos:[],customPasses:[],pantry:[],customRecipeLinks:[],customExercises:[],weeklyGoal:2,lunchboxDays:[],lunchboxPacked:{},lunchboxSnoozeUntil:"",theme:"standard",defaultSets:"",avatar:{type:"bear",color:"salvia",accessory:"rosett",name:"Peppis"}});
 let state = loadState();
 let draft = loadDraft();
 let currentPass = draft.pass || nextPassSuggestion();
@@ -116,6 +143,10 @@ let builderSelected = [];
 let builderFilter = "";
 let focusSelected = [];
 let koketWeekOffset = 0;
+let peppisLineIndex = 0;
+let peppisCelebrate = false;
+let editingCustomExId = null;
+let customExImageData = "";
 let deferredInstallPrompt = null;
 let restInterval = null;
 const portions = {};
@@ -149,7 +180,7 @@ function nextPassSuggestion(){
   return last.pass==="A"?"B":"A";
 }
 function currentPassDef(){
-  if(PASSES[currentPass])return {label:PASSES[currentPass].label,summary:PASSES[currentPass].summary,items:PASSES[currentPass].exercises.map(id=>({id,sets:EXERCISES[id].sets,reps:EXERCISES[id].reps}))};
+  if(PASSES[currentPass])return {label:PASSES[currentPass].label,summary:PASSES[currentPass].summary,items:PASSES[currentPass].exercises.map(id=>({id,sets:EXERCISES[id].cardio?EXERCISES[id].sets:(Number(state.defaultSets)||EXERCISES[id].sets),reps:EXERCISES[id].reps}))};
   if(currentPass.startsWith("custom:")){
     const saved=state.customPasses.find(p=>p.id===currentPass.slice(7));
     if(saved)return {label:saved.name,summary:"Ditt eget sparade pass.",items:saved.exercises};
@@ -170,6 +201,29 @@ function lastWeights(exId){
     if(sets?.length)return sets.map(s=>s.weight).join(" / ")+" kg senast";
   }
   return "";
+}
+
+/* Egna övningar läggs in i samma bibliotek som de inbyggda, så de fungerar
+   i passbyggaren, fokuspass, loggning, historik och progress. */
+const CUSTOM_EX_PLACEHOLDER = "data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 140"><rect width="200" height="140" fill="#dff2ea"/><circle cx="100" cy="58" r="26" fill="#176b5b"/><rect x="62" y="92" width="76" height="14" rx="7" fill="#176b5b"/></svg>');
+function syncCustomExercises(){
+  for(const id of Object.keys(EXERCISES)) if(id.startsWith("egen-")) delete EXERCISES[id];
+  for(const custom of state.customExercises||[]){
+    EXERCISES[custom.id]={
+      name:custom.name,
+      image:custom.image||CUSTOM_EX_PLACEHOLDER,
+      muscle:custom.muscle||"Ben",
+      equipment:custom.equipment||"Maskin",
+      lowerBack:custom.muscle==="Nedre rygg & bål",
+      find:custom.description||"Din egen övning.",
+      target:"2 set · 10–12 reps",
+      sets:2,reps:"10–12",
+      cardio:custom.muscle==="Kondition",
+      instructions:custom.description?[custom.description]:["Gör övningen kontrollerat och i lugnt tempo."],
+      alternative:"Välj en liknande övning i biblioteket, eller hoppa över den idag.",
+      custom:true
+    };
+  }
 }
 
 function exerciseCard(item){
@@ -296,6 +350,7 @@ document.querySelector("#finishForm").addEventListener("submit",event=>{
     note:document.querySelector("#sessionNote").value.trim()
   });
   saveState();
+  peppisCelebrate=true;
   currentPass=nextPassSuggestion();
   draft={pass:currentPass,sets:{}};
   gymMode=false;gymIndex=0;
@@ -384,8 +439,21 @@ function renderBuilder(){
         <div class="muted small">${esc(ex.muscle)} · ${esc(ex.equipment)} · ${esc(ex.target)}</div>
         <details><summary>Visa teknik</summary><p class="small"><strong>Hitta den:</strong> ${esc(ex.find)}</p><ol class="small">${ex.instructions.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>${ex.lowerBack?`<p class="warning small">${LOWER_BACK_NOTE}</p>`:""}</details>
       </div>
-      <button type="button" class="secondary-btn" data-builder-add="${id}">Lägg till</button>
+      <div class="selected-actions">
+        <button type="button" class="secondary-btn" data-builder-add="${id}">Lägg till</button>
+        ${ex.custom?`<button type="button" class="ghost-btn" data-custom-edit="${id}">Redigera</button>
+        <button type="button" class="ghost-btn" data-custom-delete="${id}">Ta bort</button>`:""}
+      </div>
     </div>`).join(""):'<p class="muted">Inga övningar matchar filtret.</p>';
+  document.querySelectorAll("[data-custom-edit]").forEach(btn=>btn.addEventListener("click",()=>openCustomExerciseForm(btn.dataset.customEdit)));
+  document.querySelectorAll("[data-custom-delete]").forEach(btn=>btn.addEventListener("click",()=>{
+    const custom=state.customExercises.find(x=>x.id===btn.dataset.customDelete);
+    if(custom&&confirm(`Ta bort din egna övning ”${custom.name}”? Sparade pass som använder den påverkas inte i historiken.`)){
+      state.customExercises=state.customExercises.filter(x=>x.id!==custom.id);
+      builderSelected=builderSelected.filter(item=>item.id!==custom.id);
+      saveState();syncCustomExercises();renderBuilder();renderTraining();
+    }
+  }));
   document.querySelectorAll("[data-builder-add]").forEach(btn=>btn.addEventListener("click",()=>{
     const ex=EXERCISES[btn.dataset.builderAdd];
     builderSelected.push({id:btn.dataset.builderAdd,sets:ex.sets,reps:ex.reps});
@@ -432,6 +500,74 @@ function startCustomItems(label,items){
   document.querySelector("#exerciseList").scrollIntoView({behavior:"smooth"});
 }
 
+/* ---------- Egna övningar ---------- */
+function openCustomExerciseForm(editId=null){
+  editingCustomExId=editId;
+  const form=document.querySelector("#customExerciseForm");
+  const custom=editId?state.customExercises.find(x=>x.id===editId):null;
+  document.querySelector("#customExerciseHeading").textContent=custom?"Redigera egen övning":"Egen övning eller maskin";
+  document.querySelector("#customExName").value=custom?.name||"";
+  document.querySelector("#customExMuscle").value=custom?.muscle||"Ben";
+  document.querySelector("#customExEquipment").value=custom?.equipment||"Maskin";
+  document.querySelector("#customExDescription").value=custom?.description||"";
+  document.querySelector("#customExImage").value="";
+  document.querySelector("#customExMessage").textContent="";
+  customExImageData=custom?.image||"";
+  document.querySelector("#customExPreview").innerHTML=customExImageData?`<img src="${customExImageData}" alt="Bild på övningen">`:"";
+  form.hidden=false;
+  form.scrollIntoView({behavior:"smooth"});
+}
+document.querySelector("#openCustomExerciseBtn").addEventListener("click",()=>openCustomExerciseForm());
+document.querySelector("#customExCancelBtn").addEventListener("click",()=>{
+  document.querySelector("#customExerciseForm").hidden=true;editingCustomExId=null;
+});
+document.querySelector("#customExImage").addEventListener("change",event=>{
+  const file=event.target.files[0];if(!file)return;
+  const msg=document.querySelector("#customExMessage");
+  if(file.size>8*1024*1024)msg.textContent="Bilden är stor, den krymps innan den sparas på telefonen.";
+  const reader=new FileReader();
+  reader.onload=()=>{
+    const img=new Image();
+    img.onload=()=>{
+      const scale=Math.min(1,600/Math.max(img.width,img.height));
+      const canvas=document.createElement("canvas");
+      canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);
+      canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+      customExImageData=canvas.toDataURL("image/jpeg",0.7);
+      if(customExImageData.length>700000)msg.textContent="Bilden är fortfarande ganska stor och tar plats i telefonens lagring. Det går bra att spara ändå.";
+      document.querySelector("#customExPreview").innerHTML=`<img src="${customExImageData}" alt="Bild på övningen">`;
+    };
+    img.src=reader.result;
+  };
+  reader.readAsDataURL(file);
+});
+document.querySelector("#customExerciseForm").addEventListener("submit",event=>{
+  event.preventDefault();
+  const name=document.querySelector("#customExName").value.trim();
+  const msg=document.querySelector("#customExMessage");
+  if(!name){msg.textContent="Ge övningen ett namn först.";return}
+  const data={
+    name,
+    muscle:document.querySelector("#customExMuscle").value,
+    equipment:document.querySelector("#customExEquipment").value,
+    description:document.querySelector("#customExDescription").value.trim(),
+    image:customExImageData
+  };
+  if(editingCustomExId){
+    const custom=state.customExercises.find(x=>x.id===editingCustomExId);
+    if(custom)Object.assign(custom,data);
+  }else{
+    state.customExercises.push({id:"egen-"+uid(),...data});
+  }
+  try{saveState()}catch{
+    msg.textContent="Det gick inte att spara, telefonens lagring kan vara full. Prova en mindre bild eller ingen bild.";
+    return;
+  }
+  editingCustomExId=null;
+  document.querySelector("#customExerciseForm").hidden=true;
+  syncCustomExercises();renderBuilder();
+});
+
 const FOCUS_PLANS={
   back:["bike","row","latPulldown","assistedPullup","birdDog"],
   lowerBack:["bike","birdDog","deadBug","gluteBridge","pallof","sidePlankKnee"],
@@ -475,6 +611,9 @@ document.querySelector("#focusGenerateBtn").addEventListener("click",()=>{
   const energy=document.querySelector("#focusEnergy").value;
   let ids=[...FOCUS_PLANS[focus]];
   const maxCount=minutes<=15?4:minutes<=30?6:7;
+  const focusMuscles={back:["Rygg"],lowerBack:["Nedre rygg & bål"],legs:["Ben","Rumpa & höfter"],upper:["Bröst","Axlar & armar"],full:[],cardio:["Kondition"]};
+  const ownMatch=(state.customExercises||[]).find(x=>focusMuscles[focus].includes(x.muscle));
+  if(ownMatch&&!ids.includes(ownMatch.id))ids.splice(1,0,ownMatch.id);
   ids=ids.slice(0,maxCount);
   if(energy==="low")ids=ids.slice(0,Math.max(3,ids.length-1));
   focusSelected=ids.map(id=>{
@@ -490,7 +629,11 @@ document.querySelector("#focusGenerateBtn").addEventListener("click",()=>{
 
 /* ---------- Dela pass med kompis (delningskod, ingen server) ---------- */
 function encodeShareCode(pass){
-  const json=JSON.stringify({v:1,name:pass.name,exercises:pass.exercises});
+  const customDefs=pass.exercises
+    .map(item=>(state.customExercises||[]).find(x=>x.id===item.id))
+    .filter(Boolean)
+    .map(({id,name,muscle,equipment,description})=>({id,name,muscle,equipment,description}));
+  const json=JSON.stringify({v:1,name:pass.name,exercises:pass.exercises,customDefs});
   const bytes=new TextEncoder().encode(json);
   let binary="";bytes.forEach(b=>binary+=String.fromCharCode(b));
   return "PASS1."+btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
@@ -504,12 +647,18 @@ function decodeShareCode(code){
   const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));
   const data=JSON.parse(new TextDecoder().decode(bytes));
   if(!data.name||!Array.isArray(data.exercises)||!data.exercises.length)throw new Error("format");
-  const exercises=data.exercises.filter(item=>EXERCISES[item.id]).map(item=>({
-    id:item.id,sets:Math.min(6,Math.max(1,Number(item.sets)||EXERCISES[item.id].sets)),
-    reps:String(item.reps||EXERCISES[item.id].reps).slice(0,20)
+  const customDefs=Array.isArray(data.customDefs)?data.customDefs
+    .filter(def=>def&&typeof def.id==="string"&&def.id.startsWith("egen-")&&def.name)
+    .map(def=>({id:def.id.slice(0,60),name:String(def.name).slice(0,80),
+      muscle:String(def.muscle||"Ben").slice(0,40),equipment:String(def.equipment||"Maskin").slice(0,40),
+      description:String(def.description||"").slice(0,500),image:""})):[];
+  const known=id=>EXERCISES[id]||customDefs.find(def=>def.id===id);
+  const exercises=data.exercises.filter(item=>known(item.id)).map(item=>({
+    id:item.id,sets:Math.min(6,Math.max(1,Number(item.sets)||2)),
+    reps:String(item.reps||"10–12").slice(0,20)
   }));
   if(!exercises.length)throw new Error("format");
-  return {name:String(data.name).slice(0,80),exercises};
+  return {name:String(data.name).slice(0,80),exercises,customDefs};
 }
 async function copyText(text){
   try{await navigator.clipboard.writeText(text);return true}
@@ -542,9 +691,13 @@ document.querySelector("#importCodeBtn").addEventListener("click",()=>{
     pendingImport=decodeShareCode(document.querySelector("#importCodeInput").value);
     msg.textContent="";
     preview.innerHTML=`<div class="card inset-card"><h3>${esc(pendingImport.name)}</h3>
-      <ul>${pendingImport.exercises.map(item=>`<li>${esc(EXERCISES[item.id].name)} · ${item.sets} set · ${esc(item.reps)} reps</li>`).join("")}</ul>
+      <ul>${pendingImport.exercises.map(item=>`<li>${esc(EXERCISES[item.id]?.name||pendingImport.customDefs.find(d=>d.id===item.id)?.name||item.id)} · ${item.sets} set · ${esc(item.reps)} reps</li>`).join("")}</ul>
       <button id="importConfirmBtn" class="primary-btn" type="button">Lägg till bland mina sparade pass</button></div>`;
     document.querySelector("#importConfirmBtn").addEventListener("click",()=>{
+      for(const def of pendingImport.customDefs||[]){
+        if(!state.customExercises.some(x=>x.id===def.id))state.customExercises.push(def);
+      }
+      syncCustomExercises();
       state.customPasses.push({id:uid(),name:pendingImport.name,exercises:pendingImport.exercises,createdAt:todayISO()});
       saveState();pendingImport=null;
       document.querySelector("#importCodeInput").value="";
@@ -741,19 +894,103 @@ function renderFood(){
     const msg=document.querySelector(`[data-shopping-msg="${recipe.id}"]`);
     if(msg)msg.textContent=skipped.length?`Tillagt ✓ Hoppade över det du har hemma: ${skipped.join(", ")}.`:"Tillagt på inköpslistan ✓";
   }));
-  renderMenu();renderShopping();renderPantry();
+  renderMenu();renderShopping();renderPantry();renderCook();
 }
+/* ---------- Vad kan jag laga? ---------- */
+const STAPLES_QUICK=["rapsolja","salt","peppar","kryddor","mjöl","socker","bakpulver","soja","senap","ris","pasta","havregryn","krossade tomater","röda linser","buljongtärning"];
+const FRIDGE_QUICK=["ägg","lätt kvarg","mjölk","ost","kycklingfilé","tonfisk i vatten","hummus","fryst falafel","broccoli","morötter","salladsmix","tomat","gurka","frysta bär","fryst spenat","fullkornsbröd"];
+const ASSUMED_STAPLES=["salt","peppar","olja","rapsolja","krydda","vatten"];
+function ingredientAtHome(name){
+  const target=normalizeName(name);
+  if(ASSUMED_STAPLES.some(s=>target.includes(s))&&inPantry(sForAssumed(target)))return true;
+  return inPantry(name);
+}
+function sForAssumed(target){return ASSUMED_STAPLES.find(s=>target.includes(s))||""}
+function togglePantryItem(name,place){
+  if(inPantry(name))state.pantry=state.pantry.filter(item=>normalizeName(item.name)!==normalizeName(name));
+  else state.pantry.push({id:uid(),name,place});
+  saveState();renderFood();
+  if(document.querySelector("#cookResults").innerHTML)document.querySelector("#cookSearchBtn").click();
+}
+function renderCook(){
+  const chip=(name,place)=>`<button type="button" class="chip ${inPantry(name)?"active":""}" data-cook-chip="${esc(name)}" data-cook-place="${place}">${esc(name)}</button>`;
+  document.querySelector("#staplesQuick").innerHTML=STAPLES_QUICK.map(name=>chip(name,"Skafferi")).join("");
+  document.querySelector("#fridgeQuick").innerHTML=FRIDGE_QUICK.map(name=>chip(name,"Kyl")).join("");
+  document.querySelectorAll("[data-cook-chip]").forEach(btn=>btn.addEventListener("click",()=>{
+    togglePantryItem(btn.dataset.cookChip,btn.dataset.cookPlace);
+  }));
+}
+function cookResultsHTML(){
+  const scored=RECIPES.map(recipe=>{
+    const missing=recipe.ingredients.filter(([, ,name])=>!ingredientAtHome(name));
+    return {recipe,missing};
+  }).sort((a,b)=>a.missing.length-b.missing.length);
+  const direct=scored.filter(x=>x.missing.length===0);
+  const almost=scored.filter(x=>x.missing.length>=1&&x.missing.length<=2);
+  const koketMatches=KOKET.filter(recipe=>(KOKET_TAGS[recipe.id]||[]).some(tag=>inPantry(tag)));
+  const ownRow=({recipe,missing})=>`<div class="cook-result">
+      <strong>${esc(recipe.name)}</strong> <span class="muted small">${esc(recipe.time)} · ca ${recipe.kcal} kcal</span>
+      ${missing.length?`<div class="muted">Saknas: ${missing.map(([, ,name])=>esc(name)).join(", ")}</div>
+      <div class="button-row"><button type="button" class="secondary-btn" data-cook-add-missing="${recipe.id}">Lägg saknat på listan</button>
+      <button type="button" class="ghost-btn" data-cook-show="${recipe.id}">Visa recept</button></div>`
+      :`<div class="button-row"><button type="button" class="secondary-btn" data-cook-show="${recipe.id}">Visa recept</button></div>`}
+    </div>`;
+  return `
+    <h3>Kan lagas direkt</h3>
+    ${direct.length?direct.map(ownRow).join(""):'<p class="muted">Inget recept går att laga helt med det markerade ännu. Markera fler saker du har hemma.</p>'}
+    <h3>Saknas bara 1–2 saker</h3>
+    ${almost.length?almost.map(ownRow).join(""):'<p class="muted">Inga recept är riktigt nära ännu.</p>'}
+    <h3>Från Köket.se</h3>
+    <p class="muted small">Matchat på huvudingrediens. Hela receptet med mått öppnas hos Köket.se.</p>
+    ${koketMatches.length?koketMatches.map(recipe=>`<div class="cook-result">
+      <strong>${esc(recipe.name)}</strong>
+      <div class="muted small">Du har: ${(KOKET_TAGS[recipe.id]||[]).filter(tag=>inPantry(tag)).map(esc).join(", ")}</div>
+      <div class="button-row"><a class="secondary-btn" href="${esc(recipe.url)}" target="_blank" rel="noopener">Öppna receptet på Köket.se</a></div>
+    </div>`).join(""):'<p class="muted">Inga Köket-kort matchar det du markerat ännu.</p>'}`;
+}
+document.querySelector("#cookSearchBtn").addEventListener("click",()=>{
+  const box=document.querySelector("#cookResults");
+  box.innerHTML=cookResultsHTML();
+  box.querySelectorAll("[data-cook-add-missing]").forEach(btn=>btn.addEventListener("click",()=>{
+    const recipe=RECIPES.find(r=>r.id===btn.dataset.cookAddMissing);
+    recipe.ingredients.filter(([, ,name])=>!ingredientAtHome(name)).forEach(([amount,unit,name])=>{
+      if(!state.shopping.some(item=>!item.done&&item.name===name))
+        state.shopping.push({id:uid(),amount,unit,name,done:false});
+    });
+    saveState();renderShopping();
+    btn.textContent="Saknat ligger på inköpslistan ✓";
+  }));
+  box.querySelectorAll("[data-cook-show]").forEach(btn=>btn.addEventListener("click",()=>{
+    document.querySelector('[data-food-tab="recipes"]').click();
+  }));
+});
+document.querySelector("#cookPantryForm").addEventListener("submit",event=>{
+  event.preventDefault();
+  const input=document.querySelector("#cookPantryInput");
+  const name=input.value.trim();if(!name)return;
+  state.pantry.push({id:uid(),name,place:document.querySelector("#cookPantryPlace").value});
+  input.value="";saveState();renderFood();
+});
+
 function renderMenu(){
   const options=allMenuOptions();
   document.querySelector("#menuList").innerHTML=DAY_NAMES.map((day,index)=>`
-    <label>${esc(day[0].toUpperCase()+day.slice(1))}
-      <select data-menu-day="${index}">
-        <option value="">Ingen rätt vald</option>
-        ${options.map(r=>`<option value="${r.id}" ${state.menu[index]===r.id?"selected":""}>${esc(r.name)}</option>`).join("")}
-      </select>
-    </label>`).join("");
+    <div class="menu-day">
+      <label>${esc(day[0].toUpperCase()+day.slice(1))}
+        <select data-menu-day="${index}">
+          <option value="">Ingen rätt vald</option>
+          ${options.map(r=>`<option value="${r.id}" ${state.menu[index]===r.id?"selected":""}>${esc(r.name)}</option>`).join("")}
+        </select>
+      </label>
+      <label class="check-row"><input type="checkbox" data-lunchbox-day="${index}" ${(state.lunchboxDays||[]).includes(index)?"checked":""}> Matlåda</label>
+    </div>`).join("");
   document.querySelectorAll("[data-menu-day]").forEach(select=>select.addEventListener("change",()=>{
     state.menu[select.dataset.menuDay]=select.value;saveState();
+  }));
+  document.querySelectorAll("[data-lunchbox-day]").forEach(input=>input.addEventListener("change",()=>{
+    const day=Number(input.dataset.lunchboxDay);
+    state.lunchboxDays=input.checked?[...new Set([...(state.lunchboxDays||[]),day])]:(state.lunchboxDays||[]).filter(d=>d!==day);
+    saveState();renderLunchboxReminder();
   }));
 }
 function shoppingText(){
@@ -801,7 +1038,7 @@ document.querySelector("#pantryForm").addEventListener("submit",event=>{
 });
 document.querySelectorAll("[data-food-tab]").forEach(btn=>btn.addEventListener("click",()=>{
   document.querySelectorAll("[data-food-tab]").forEach(b=>b.classList.toggle("active",b===btn));
-  ["recipes","menu","shopping"].forEach(tab=>{
+  ["recipes","cook","menu","shopping"].forEach(tab=>{
     document.querySelector(`#food-${tab}`).hidden=tab!==btn.dataset.foodTab;
   });
   window.scrollTo({top:0,behavior:"smooth"});
@@ -861,6 +1098,157 @@ document.querySelector("#downloadShoppingBtn").addEventListener("click",()=>{
   link.click();URL.revokeObjectURL(link.href);
 });
 
+/* ---------- Peppkompis, veckomål, teman & inställningar ---------- */
+const AVATAR_COLORS={salvia:"#a8bfa5",citron:"#f2d98c",chambray:"#a9c0cb",rosa:"#f2b8c6","bär":"#b56576"};
+const AVATAR_ANIMALS={bear:"Björn",rabbit:"Kanin",cat:"Katt",frog:"Groda"};
+const AVATAR_ACCESSORIES={rosett:"Rosett",keps:"Keps",svettband:"Svettband","stjärna":"Stjärna",ingen:"Ingen"};
+const PEPP_LINES=[
+  "Jag är här, vi tar det lugnt idag.",
+  "Ett litet pass räknas också.",
+  "Du behöver inte vara starkast, bara komma dit.",
+  "Vi tar en övning i taget.",
+  "Vila är också en del av träningen.",
+  "Jag sitter här och hejar på dig.",
+  "Det är okej om det känns tungt i början."
+];
+function avatarSVG(celebrate=false){
+  const avatar={type:"bear",color:"salvia",accessory:"rosett",name:"Peppis",...(state.avatar||{})};
+  const fill=AVATAR_COLORS[avatar.color]||AVATAR_COLORS.salvia;
+  const stroke="#2b2b2b";
+  let ears="";
+  if(avatar.type==="bear")ears=`<circle cx="56" cy="44" r="17" fill="${fill}" stroke="${stroke}" stroke-width="5"/><circle cx="144" cy="44" r="17" fill="${fill}" stroke="${stroke}" stroke-width="5"/><circle cx="56" cy="44" r="7" fill="#fff3e0"/><circle cx="144" cy="44" r="7" fill="#fff3e0"/>`;
+  if(avatar.type==="cat")ears=`<path d="M48 62 L52 26 L82 46 Z" fill="${fill}" stroke="${stroke}" stroke-width="5" stroke-linejoin="round"/><path d="M152 62 L148 26 L118 46 Z" fill="${fill}" stroke="${stroke}" stroke-width="5" stroke-linejoin="round"/>`;
+  if(avatar.type==="rabbit")ears=`<ellipse cx="72" cy="30" rx="14" ry="30" fill="${fill}" stroke="${stroke}" stroke-width="5"/><ellipse cx="128" cy="30" rx="14" ry="30" fill="${fill}" stroke="${stroke}" stroke-width="5"/><ellipse cx="72" cy="34" rx="6" ry="19" fill="#f7c8d3"/><ellipse cx="128" cy="34" rx="6" ry="19" fill="#f7c8d3"/>`;
+  if(avatar.type==="frog")ears=`<circle cx="68" cy="42" r="16" fill="${fill}" stroke="${stroke}" stroke-width="5"/><circle cx="132" cy="42" r="16" fill="${fill}" stroke="${stroke}" stroke-width="5"/><circle cx="68" cy="42" r="6" fill="#fff"/><circle cx="132" cy="42" r="6" fill="#fff"/><circle cx="68" cy="43" r="3" fill="${stroke}"/><circle cx="132" cy="43" r="3" fill="${stroke}"/>`;
+  const muzzle=(avatar.type==="bear"||avatar.type==="cat")
+    ?`<ellipse cx="100" cy="100" rx="27" ry="19" fill="#fff6e8"/><ellipse cx="100" cy="93" rx="6" ry="4.5" fill="${stroke}"/><path d="M91 103 q4.5 5 9 0 q4.5 5 9 0" fill="none" stroke="${stroke}" stroke-width="3.5" stroke-linecap="round"/>`
+    :avatar.type==="rabbit"
+    ?`<ellipse cx="100" cy="99" rx="7" ry="5" fill="#e88ca0"/><path d="M91 108 q4.5 5 9 0 q4.5 5 9 0" fill="none" stroke="${stroke}" stroke-width="3.5" stroke-linecap="round"/>`
+    :`<path d="M78 96 q22 14 44 0" fill="none" stroke="${stroke}" stroke-width="3.5" stroke-linecap="round"/>`;
+  const belly=avatar.type==="frog"?`<ellipse cx="100" cy="136" rx="34" ry="24" fill="#fff6e8"/>`:"";
+  const eyes=avatar.type==="frog"?"":`<circle cx="78" cy="82" r="4.5" fill="${stroke}"/><circle cx="122" cy="82" r="4.5" fill="${stroke}"/>`;
+  const arms=celebrate
+    ?`<path d="M44 108 Q22 88 18 64" fill="none" stroke="${stroke}" stroke-width="13" stroke-linecap="round"/><path d="M156 108 Q178 88 182 64" fill="none" stroke="${stroke}" stroke-width="13" stroke-linecap="round"/><path d="M44 108 Q22 88 18 64" fill="none" stroke="${fill}" stroke-width="8" stroke-linecap="round"/><path d="M156 108 Q178 88 182 64" fill="none" stroke="${fill}" stroke-width="8" stroke-linecap="round"/>`
+    :`<ellipse cx="42" cy="122" rx="11" ry="18" fill="${fill}" stroke="${stroke}" stroke-width="5" transform="rotate(18 42 122)"/><ellipse cx="158" cy="122" rx="11" ry="18" fill="${fill}" stroke="${stroke}" stroke-width="5" transform="rotate(-18 158 122)"/>`;
+  let accessory="";
+  if(avatar.accessory==="rosett")accessory=`<g transform="translate(140 40)"><path d="M0 0 L-17 -10 L-17 10 Z" fill="#e88ca0" stroke="${stroke}" stroke-width="3.5" stroke-linejoin="round"/><path d="M0 0 L17 -10 L17 10 Z" fill="#e88ca0" stroke="${stroke}" stroke-width="3.5" stroke-linejoin="round"/><circle r="6" fill="#d96c8a" stroke="${stroke}" stroke-width="3.5"/></g>`;
+  if(avatar.accessory==="keps")accessory=`<path d="M62 52 Q100 22 138 52 L138 58 L62 58 Z" fill="#5a1d22" stroke="${stroke}" stroke-width="4" stroke-linejoin="round"/><ellipse cx="142" cy="58" rx="24" ry="7" fill="#5a1d22" stroke="${stroke}" stroke-width="4"/>`;
+  if(avatar.accessory==="svettband")accessory=`<path d="M50 62 Q100 44 150 62 L150 76 Q100 58 50 76 Z" fill="#c6f16d" stroke="${stroke}" stroke-width="4" stroke-linejoin="round"/>`;
+  if(avatar.accessory==="stjärna")accessory=`<path d="M142 26 l4.5 10 11 1.2 -8.2 7.4 2.4 10.8 -9.7 -5.6 -9.7 5.6 2.4 -10.8 -8.2 -7.4 11 -1.2 Z" fill="#f2d98c" stroke="${stroke}" stroke-width="3.5" stroke-linejoin="round"/>`;
+  const pad=avatar.type==="rabbit"?"#f7a8bc":"#f2b8c6";
+  return `<svg viewBox="0 0 200 182" role="img" aria-label="${esc(avatar.name||"Peppis")}">
+    ${ears}
+    <path d="M40 152 C26 106 36 46 100 40 C164 46 174 106 160 152 C144 168 56 168 40 152 Z" fill="${fill}" stroke="${stroke}" stroke-width="5" stroke-linejoin="round"/>
+    ${belly}${arms}${eyes}${muzzle}
+    <ellipse cx="64" cy="98" rx="10" ry="6" fill="#f4a7b9" opacity=".75"/>
+    <ellipse cx="136" cy="98" rx="10" ry="6" fill="#f4a7b9" opacity=".75"/>
+    <ellipse cx="68" cy="160" rx="25" ry="13" fill="#fff6e8" stroke="${stroke}" stroke-width="5"/>
+    <ellipse cx="132" cy="160" rx="25" ry="13" fill="#fff6e8" stroke="${stroke}" stroke-width="5"/>
+    <ellipse cx="68" cy="161" rx="9" ry="6" fill="${pad}"/>
+    <ellipse cx="132" cy="161" rx="9" ry="6" fill="${pad}"/>
+    ${accessory}
+  </svg>`;
+}
+function renderPeppis(){
+  const avatar={name:"Peppis",...(state.avatar||{})};
+  document.querySelector("#peppisFigure").innerHTML=avatarSVG(peppisCelebrate);
+  document.querySelector("#peppisHeading").textContent=avatar.name||"Peppis";
+  document.querySelector("#peppisLine").textContent=peppisCelebrate
+    ?"Du gjorde det! Jag är så stolt över dig."
+    :PEPP_LINES[(new Date().getDate()+peppisLineIndex)%PEPP_LINES.length];
+  document.querySelector("#avatarPreview").innerHTML=avatarSVG(false);
+}
+document.querySelector("#peppisBtn").addEventListener("click",()=>{
+  peppisCelebrate=false;peppisLineIndex++;renderPeppis();
+});
+function sessionsThisWeek(){
+  const monday=mondayOf(new Date()).getTime();
+  return state.sessions.filter(s=>mondayOf(s.date+"T12:00:00").getTime()===monday).length;
+}
+function renderWeeklyGoal(){
+  const goal=Math.min(5,Math.max(1,Number(state.weeklyGoal)||2));
+  const done=sessionsThisWeek();
+  const radius=34,circumference=2*Math.PI*radius;
+  const filled=Math.min(1,done/goal)*circumference;
+  document.querySelector("#weeklyGoalRing").innerHTML=`
+    <svg viewBox="0 0 84 84" role="img" aria-label="${done} av ${goal} pass denna vecka">
+      <circle cx="42" cy="42" r="${radius}" fill="none" stroke="var(--line)" stroke-width="9"/>
+      <circle cx="42" cy="42" r="${radius}" fill="none" stroke="var(--green)" stroke-width="9" stroke-linecap="round"
+        stroke-dasharray="${filled} ${circumference}" transform="rotate(-90 42 42)"/>
+      <text x="42" y="49" text-anchor="middle" font-size="19" font-weight="800" fill="var(--text)">${done}/${goal}</text>
+    </svg>`;
+  document.querySelector("#weeklyGoalText").textContent=done>=goal
+    ?"Veckans mål är nått. Allt extra är bonus."
+    :`${done} av ${goal} pass den här veckan. ${goal-done===1?"Ett pass kvar, i din takt.":"I din takt, det finns ingen brådska."}`;
+}
+function applyTheme(){
+  const theme=["light","standard","moody"].includes(state.theme)?state.theme:"standard";
+  document.documentElement.dataset.theme=theme;
+  document.querySelectorAll("[data-theme-choice]").forEach(btn=>
+    btn.classList.toggle("active",btn.dataset.themeChoice===theme));
+}
+function renderSettings(){
+  applyTheme();
+  const avatar={type:"bear",color:"salvia",accessory:"rosett",name:"Peppis",...(state.avatar||{})};
+  document.querySelector("#avatarName").value=avatar.name||"Peppis";
+  const chips=(entries,current,attr)=>Object.entries(entries).map(([value,label])=>
+    `<button type="button" class="chip ${current===value?"active":""}" data-${attr}="${value}">${label}</button>`).join("");
+  document.querySelector("#avatarAnimals").innerHTML=chips(AVATAR_ANIMALS,avatar.type,"avatar-animal");
+  document.querySelector("#avatarColors").innerHTML=chips(Object.fromEntries(Object.keys(AVATAR_COLORS).map(k=>[k,k[0].toUpperCase()+k.slice(1)])),avatar.color,"avatar-color");
+  document.querySelector("#avatarAccessories").innerHTML=chips(AVATAR_ACCESSORIES,avatar.accessory,"avatar-accessory");
+  const wire=(selector,field)=>{
+    document.querySelectorAll(selector).forEach(btn=>btn.addEventListener("click",()=>{
+      state.avatar={...avatar,[field]:btn.dataset[Object.keys(btn.dataset)[0]]};
+      saveState();renderSettings();renderPeppis();
+    }));
+  };
+  wire("[data-avatar-animal]","type");
+  wire("[data-avatar-color]","color");
+  wire("[data-avatar-accessory]","accessory");
+  document.querySelector("#weeklyGoalSelect").value=String(Math.min(5,Math.max(1,Number(state.weeklyGoal)||2)));
+  document.querySelector("#defaultSetsSelect").value=state.defaultSets||"";
+  document.querySelector("#bodyLogToggleSettings").checked=!!state.bodyLogEnabled;
+}
+document.querySelectorAll("[data-theme-choice]").forEach(btn=>btn.addEventListener("click",()=>{
+  state.theme=btn.dataset.themeChoice;saveState();applyTheme();
+}));
+document.querySelector("#avatarName").addEventListener("input",event=>{
+  state.avatar={...(state.avatar||{}),name:event.target.value.trim()||"Peppis"};
+  saveState();renderPeppis();
+});
+document.querySelector("#weeklyGoalSelect").addEventListener("change",event=>{
+  state.weeklyGoal=Number(event.target.value);saveState();renderWeeklyGoal();
+});
+document.querySelector("#defaultSetsSelect").addEventListener("change",event=>{
+  state.defaultSets=event.target.value;saveState();renderTraining();
+});
+document.querySelector("#bodyLogToggleSettings").addEventListener("change",event=>{
+  state.bodyLogEnabled=event.target.checked;saveState();renderBodyLog();
+});
+function renderLunchboxReminder(){
+  const banner=document.querySelector("#lunchboxBanner");
+  const now=new Date();
+  const tomorrow=new Date(now);tomorrow.setDate(now.getDate()+1);
+  const tomorrowIndex=(tomorrow.getDay()+6)%7;
+  const tomorrowISO=`${tomorrow.getFullYear()}-${String(tomorrow.getMonth()+1).padStart(2,"0")}-${String(tomorrow.getDate()).padStart(2,"0")}`;
+  const snoozed=state.lunchboxSnoozeUntil&&new Date(state.lunchboxSnoozeUntil)>now;
+  const show=(state.lunchboxDays||[]).includes(tomorrowIndex)&&now.getHours()>=16
+    &&!(state.lunchboxPacked||{})[tomorrowISO]&&!snoozed;
+  if(!show){banner.hidden=true;return}
+  banner.hidden=false;
+  banner.innerHTML=`<strong>Packa matlådan ikväll</strong><div>Imorgon ${DAY_NAMES[tomorrowIndex]} har du matlåda i veckomenyn.</div>
+    <div class="button-row"><button type="button" class="primary-btn" id="lunchboxDone">Klart, den är packad</button>
+    <button type="button" class="secondary-btn" id="lunchboxLater">Påminn mig senare</button></div>`;
+  document.querySelector("#lunchboxDone").addEventListener("click",()=>{
+    state.lunchboxPacked={...(state.lunchboxPacked||{}),[tomorrowISO]:true};
+    saveState();renderLunchboxReminder();
+  });
+  document.querySelector("#lunchboxLater").addEventListener("click",()=>{
+    state.lunchboxSnoozeUntil=new Date(Date.now()+2*3600*1000).toISOString();
+    saveState();renderLunchboxReminder();
+  });
+}
+
 /* ---------- Progress & historik ---------- */
 function maxWeight(session,exId){
   const weights=(session.exercises?.[exId]||[]).filter(s=>s.done&&s.weight!=="").map(s=>Number(s.weight)).filter(Number.isFinite);
@@ -884,10 +1272,9 @@ function renderProgress(){
   document.querySelector("#weeklyChart").innerHTML=weeks.map(w=>`
     <div class="bar-wrap"><strong>${w.count}</strong><div class="bar" style="height:${Math.max(4,w.count/maxCount*105)}px"></div><small>${w.label}</small></div>`).join("");
   const chartSelect=document.querySelector("#chartExercise");
-  if(!chartSelect.options.length){
-    chartSelect.innerHTML=Object.entries(EXERCISES).filter(([,ex])=>!ex.cardio).map(([id,ex])=>`<option value="${id}">${esc(ex.name)}</option>`).join("");
-    chartSelect.value="legPress";
-  }
+  const chartValue=chartSelect.value||"legPress";
+  chartSelect.innerHTML=Object.entries(EXERCISES).filter(([,ex])=>!ex.cardio).map(([id,ex])=>`<option value="${id}">${esc(ex.name)}</option>`).join("");
+  chartSelect.value=EXERCISES[chartValue]?chartValue:"legPress";
   renderWeightChart();
   let firstIncrease=false;
   for(const exId of Object.keys(EXERCISES)){
@@ -973,6 +1360,8 @@ function renderReminder(){
 function renderBodyLog(){
   const toggle=document.querySelector("#bodyLogToggle");
   toggle.checked=!!state.bodyLogEnabled;
+  const settingsToggle=document.querySelector("#bodyLogToggleSettings");
+  if(settingsToggle)settingsToggle.checked=!!state.bodyLogEnabled;
   document.querySelector("#bodyLog").hidden=!state.bodyLogEnabled;
   document.querySelector("#measurementDate").value ||= todayISO();
   document.querySelector("#measurementList").innerHTML=state.measurements.length?
@@ -1024,7 +1413,7 @@ document.querySelector("#importInput").addEventListener("change",async event=>{
     const imported=parsed.state||parsed;
     if(!Array.isArray(imported.sessions))throw new Error("Fel format");
     if(!confirm("Importera backupen och ersätta data som finns i appen nu?"))return;
-    state={...defaultState(),...imported};saveState();
+    state={...defaultState(),...imported};saveState();syncCustomExercises();applyTheme();
     currentPass=nextPassSuggestion();draft={pass:currentPass,sets:{}};saveDraft();
     document.querySelector("#backupMessage").textContent="Backupen är importerad.";
     renderAll();
@@ -1052,7 +1441,9 @@ document.querySelector("#installBtn").addEventListener("click",async()=>{
   await deferredInstallPrompt.userChoice;
   deferredInstallPrompt=null;document.querySelector("#installBtn").hidden=true;
 });
-function renderAll(){renderTraining();renderStretch();renderFood();renderProgress();renderSavedPasses();renderReminder();renderBodyLog()}
+function renderAll(){renderTraining();renderStretch();renderFood();renderProgress();renderSavedPasses();renderReminder();renderBodyLog();renderPeppis();renderWeeklyGoal();renderSettings();renderLunchboxReminder()}
+syncCustomExercises();
+applyTheme();
 renderAll();
 if("serviceWorker" in navigator){
   window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));

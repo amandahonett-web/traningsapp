@@ -49,3 +49,45 @@ details{margin:10px 0}
 details summary{font-size:16px}
 .koket-card img{background:#e8e2d9}
 @media(max-width:520px){.library-row img,.selected-row img{width:56px;height:44px}.selected-inputs{grid-template-columns:80px 1fr}}
+
+/* Tillägg v3: teman, Peppis, veckomål, Vad kan jag laga, egna övningar */
+:root{--header-bg:rgba(244,247,245,.94);--nav-bg:rgba(255,255,255,.96);--soft:#eef4f1;--on-primary:#fff;--input-line:#b9c8bf}
+html[data-theme="light"]{--bg:#f9f1e0;--card:#fffaf0;--text:#3b2a20;--muted:#6f6257;--green:#5f7355;--green-dark:#42543c;--mint:#e3ead6;--line:#d2d8d6;--warn:#fff0bf;--header-bg:rgba(249,241,224,.94);--nav-bg:rgba(255,250,240,.96);--soft:#eef0e2;--on-primary:#fff;--input-line:#b9c0ae;--shadow:0 4px 18px rgba(80,64,40,.10)}
+html[data-theme="moody"]{--bg:#2b1518;--card:#3d1f24;--text:#e5e3da;--muted:#c9b8b4;--green:#bfb065;--green-dark:#a9c0cb;--mint:#5a1d22;--line:#6b3a40;--warn:#4a2c1e;--danger:#f0a3a3;--header-bg:rgba(43,21,24,.94);--nav-bg:rgba(43,21,24,.96);--soft:#4a262c;--on-primary:#2b1518;--input-line:#7a4a50;--shadow:0 4px 18px rgba(0,0,0,.35)}
+.app-header{background:var(--header-bg)}
+.bottom-nav{background:var(--nav-bg)}
+.card,.exercise-card,.recipe-card{background:var(--card)}
+.intro-card{background:linear-gradient(145deg,var(--card),var(--mint))}
+input,select,textarea{background:var(--card);border-color:var(--input-line);color:var(--text)}
+.pass-tab,.sub-tab,.chip,.secondary-btn,.portion-row button{background:var(--card)}
+.pill,.day-grid label,.stat{background:var(--soft)}
+.primary-btn{color:var(--on-primary)}
+.pass-tab.active,.sub-tab.active,.portion-row button.active{color:var(--on-primary)}
+.sticky-actions{background:var(--nav-bg)}
+.theme-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.theme-btn{font:inherit;font-weight:750;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:14px;padding:12px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px}
+.theme-btn.active{border:2px solid var(--green);outline:2px solid var(--mint)}
+.theme-swatches{width:52px;height:26px;border-radius:8px;border:1px solid var(--line)}
+.light-swatches{background:linear-gradient(90deg,#f9f1e0 0 34%,#fff0bf 34% 55%,#d2d8d6 55% 78%,#8a9a7b 78%)}
+.standard-swatches{background:linear-gradient(90deg,#dff2ea 0 34%,#c6f16d 34% 55%,#176b5b 55% 78%,#17211d 78%)}
+.moody-swatches{background:linear-gradient(90deg,#5a1d22 0 34%,#bfb065 34% 55%,#e5e3da 55% 78%,#a9c0cb 78%)}
+.peppis-card{padding:10px 18px}
+.peppis-btn{font:inherit;color:inherit;background:none;border:0;width:100%;display:flex;align-items:center;gap:16px;text-align:left;cursor:pointer;padding:4px 0}
+#peppisFigure svg{width:96px;height:88px;display:block;animation:peppis-sway 3.2s ease-in-out infinite;transform-origin:50% 90%}
+@keyframes peppis-sway{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+@media(prefers-reduced-motion:reduce){#peppisFigure svg{animation:none}}
+.peppis-text{display:flex;flex-direction:column;gap:4px}
+.peppis-text strong{font-size:19px}
+.weekly-goal-card{display:flex;align-items:center;gap:18px}
+.weekly-goal-card h2{margin-bottom:4px}
+#weeklyGoalRing svg{width:84px;height:84px;display:block}
+.avatar-preview{display:flex;justify-content:center;padding:6px 0}
+.avatar-preview svg{width:130px;height:118px}
+.menu-day{border-top:1px solid var(--line);padding:10px 0}
+.menu-day:first-child{border-top:0}
+.menu-day label{display:grid;grid-template-columns:92px 1fr;align-items:center;gap:10px}
+.menu-day .check-row{margin:6px 0 0 102px}
+@media(max-width:520px){.menu-day .check-row{margin-left:0}}
+.cook-result{border-top:1px solid var(--line);padding:12px 0}
+.library-row .own-thumb{width:72px;height:52px;object-fit:cover;border-radius:10px;background:var(--mint);flex:none;display:flex;align-items:center;justify-content:center;font-size:26px}
+#customExPreview img{max-width:160px;border-radius:12px;margin-top:8px}
