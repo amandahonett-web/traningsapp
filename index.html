@@ -26,17 +26,99 @@
   <div id="reminderBanner" class="banner" hidden></div>
 
   <main>
+    <!-- TRÄNING -->
     <section id="view-training" class="view active" aria-labelledby="trainingHeading">
       <h2 id="trainingHeading" class="sr-only">Träning</h2>
-      <div class="card intro-card">
-        <h2>Starkt, lugnt och lagom</h2>
-        <p>Två pass i veckan räcker bra i början. Varje pass tar ungefär 30–45 minuter. Välj en vikt där du har 3–4 repetitioner kvar i tanken – inga jättetunga lyft.</p>
-        <div class="pass-tabs" role="tablist" aria-label="Välj pass">
-          <button type="button" data-pass="A" class="pass-tab active">Pass A</button>
-          <button type="button" data-pass="B" class="pass-tab">Pass B</button>
-          <button type="button" data-pass="mini" class="pass-tab">Bara gå dit</button>
-        </div>
+
+      <div class="card intro-card next-card">
+        <p class="eyebrow">Nästa pass</p>
+        <h2 id="nextPassLabel">Pass A</h2>
         <p id="passSummary" class="muted"></p>
+        <button id="startPassBtn" class="primary-btn big-btn" type="button">Starta passet</button>
+        <div class="button-row">
+          <button id="gymModeBtn" class="secondary-btn" type="button">Gymläge: en övning i taget</button>
+          <button id="changePassBtn" class="ghost-btn" type="button" aria-expanded="false">Byt pass</button>
+        </div>
+        <div id="changePassPanel" hidden>
+          <div class="pass-tabs" role="tablist" aria-label="Välj pass">
+            <button type="button" data-pass="A" class="pass-tab">Pass A</button>
+            <button type="button" data-pass="B" class="pass-tab">Pass B</button>
+            <button type="button" data-pass="mini" class="pass-tab">Bara gå dit</button>
+          </div>
+          <div class="button-row">
+            <button id="openBuilderBtn" class="secondary-btn" type="button">Skapa eget pass</button>
+            <button id="openFocusBtn" class="secondary-btn" type="button">Skapa pass för idag</button>
+            <button id="openMyPassesBtn" class="secondary-btn" type="button">Mina sparade pass</button>
+          </div>
+        </div>
+        <p class="muted small">Två pass i veckan räcker bra i början, ungefär 30–45 minuter. Välj en vikt där du har 3–4 repetitioner kvar i tanken – inga jättetunga lyft.</p>
+      </div>
+
+      <section class="card" aria-labelledby="stretchHeading">
+        <h2 id="stretchHeading">Stretch &amp; rörlighet</h2>
+        <div class="sub-tabs" role="tablist" aria-label="Stretch före eller efter">
+          <button type="button" data-stretch="before" class="sub-tab active">Före passet · ca 5 min</button>
+          <button type="button" data-stretch="after" class="sub-tab">Efter passet · 6–8 min</button>
+        </div>
+        <div id="stretchList"></div>
+      </section>
+
+      <section id="builderPanel" class="card" hidden aria-labelledby="builderHeading">
+        <h2 id="builderHeading">Skapa eget pass</h2>
+        <p class="muted">Välj övningar från biblioteket, ordna dem och spara passet med ett namn.</p>
+        <label>Sök övning <input id="builderSearch" type="search" placeholder="T.ex. rodd eller ben"></label>
+        <div id="builderFilters" class="chip-row" aria-label="Filter per muskelgrupp"></div>
+        <label>Utrustning
+          <select id="builderEquipment">
+            <option value="">All utrustning</option><option>Maskin</option><option>Kabel</option>
+            <option>Matta</option><option>Konditionsmaskin</option><option>Kroppsvikt</option>
+          </select>
+        </label>
+        <div id="builderLibrary"></div>
+        <h3>Valda övningar <span id="builderCount" class="muted"></span></h3>
+        <div id="builderSelected"></div>
+        <label>Passets namn <input id="builderName" placeholder="T.ex. Mitt ryggpass"></label>
+        <div class="button-row sticky-actions">
+          <button id="builderSaveBtn" class="primary-btn" type="button">Spara passet</button>
+          <button id="builderStartBtn" class="secondary-btn" type="button">Starta utan att spara</button>
+          <button id="builderCloseBtn" class="ghost-btn" type="button">Stäng</button>
+        </div>
+        <p id="builderMessage" class="success" role="status"></p>
+        <div id="builderShareSlot"></div>
+      </section>
+
+      <section id="focusPanel" class="card" hidden aria-labelledby="focusHeading">
+        <h2 id="focusHeading">Skapa pass för idag</h2>
+        <label>Fokus idag
+          <select id="focusSelect">
+            <option value="back">Mest rygg</option>
+            <option value="lowerBack">Nedre rygg &amp; bål</option>
+            <option value="legs">Ben och rumpa</option>
+            <option value="upper">Bröst, axlar och armar</option>
+            <option value="full">Helkropp</option>
+            <option value="cardio">Bara kondition</option>
+          </select>
+        </label>
+        <div class="grid2">
+          <label>Tid
+            <select id="focusTime"><option value="15">15 minuter</option><option value="30" selected>30 minuter</option><option value="45">45 minuter</option></select>
+          </label>
+          <label>Energi
+            <select id="focusEnergy"><option value="low">Låg</option><option value="normal" selected>Normal</option><option value="high">Hög</option></select>
+          </label>
+        </div>
+        <button id="focusGenerateBtn" class="primary-btn" type="button">Skapa förslag</button>
+        <div id="focusResult"></div>
+        <button id="focusCloseBtn" class="ghost-btn" type="button">Stäng</button>
+      </section>
+
+      <div id="gymModeBar" class="card gym-bar" hidden>
+        <strong id="gymModeProgress"></strong>
+        <div class="button-row">
+          <button id="gymPrevBtn" class="secondary-btn" type="button">Föregående övning</button>
+          <button id="gymNextBtn" class="primary-btn" type="button">Nästa övning</button>
+          <button id="gymExitBtn" class="ghost-btn" type="button">Till översikten</button>
+        </div>
       </div>
 
       <div id="exerciseList"></div>
@@ -44,20 +126,24 @@
       <form id="finishForm" class="card">
         <h2>Hur kändes passet?</h2>
         <label>Datum <input type="date" id="sessionDate" required></label>
-        <div class="grid2">
-          <label>Energi efteråt
-            <select id="feelingEnergy"><option value="">Välj</option><option>Låg</option><option>Okej</option><option>Bra</option><option>Full av energi</option></select>
-          </label>
-          <label>Träningsvärk just nu
-            <select id="feelingSoreness"><option value="">Välj</option><option>Ingen</option><option>Lätt</option><option>Måttlig</option><option>Mycket</option></select>
-          </label>
-        </div>
+        <label>Känsla efteråt
+          <select id="feelingEnergy"><option value="">Välj</option><option>Låg</option><option>Okej</option><option>Bra</option><option>Full av energi</option></select>
+        </label>
         <label>Ryggen
           <select id="feelingBack"><option value="">Välj</option><option>Känns bra</option><option>Lätt stel</option><option>Ont</option><option>Strålande smärta/domningar</option></select>
         </label>
-        <label>Anteckning <textarea id="sessionNote" rows="2" placeholder="Valfritt, t.ex. maskinen var upptagen"></textarea></label>
+        <details>
+          <summary>Mer (valfritt)</summary>
+          <label>Träningsvärk just nu
+            <select id="feelingSoreness"><option value="">Välj</option><option>Ingen</option><option>Lätt</option><option>Måttlig</option><option>Mycket</option></select>
+          </label>
+          <label>Anteckning <textarea id="sessionNote" rows="2" placeholder="Valfritt, t.ex. maskinen var upptagen"></textarea></label>
+        </details>
         <p class="warning">Skarp eller strålande smärta, domningar eller svaghet i benen är stoppsignaler. Backa och prata med fysioterapeut eller vården.</p>
-        <button class="primary-btn" type="submit">Spara passet</button>
+        <div class="button-row">
+          <button class="primary-btn" type="submit">Spara passet</button>
+          <button id="finishStretchBtn" class="secondary-btn" type="button">Stretch efter passet</button>
+        </div>
         <p id="saveMessage" class="success" role="status"></p>
       </form>
 
@@ -68,36 +154,97 @@
       </details>
     </section>
 
+    <!-- MAT -->
     <section id="view-food" class="view" aria-labelledby="foodHeading">
       <div class="card intro-card">
         <h2 id="foodHeading">Billig mat som mättar</h2>
         <p>Enkla, kalorisnåla recept med bra protein. Inga bönor, inga hela kikärtor, ingen majs och inga ärtor. Kikärtsbiffar, falafel och hummus är däremot med.</p>
-        <label class="check-row"><input type="checkbox" id="mealPrepOnly"> Visa bara matlådevänliga recept</label>
-      </div>
-      <div id="recipeList"></div>
-
-      <section class="card" aria-labelledby="menuHeading">
-        <h2 id="menuHeading">Veckomeny</h2>
-        <p class="muted">Välj några rätter för veckan och lägg alla ingredienser på inköpslistan.</p>
-        <div id="menuList"></div>
-        <div class="button-row">
-          <button id="suggestMenuBtn" class="secondary-btn" type="button">Föreslå meny</button>
-          <button id="menuToShoppingBtn" class="primary-btn" type="button">Lägg menyn på inköpslistan</button>
+        <div class="sub-tabs" role="tablist" aria-label="Mat">
+          <button type="button" data-food-tab="recipes" class="sub-tab active">Recept</button>
+          <button type="button" data-food-tab="menu" class="sub-tab">Veckomeny</button>
+          <button type="button" data-food-tab="shopping" class="sub-tab">Inköpslista</button>
         </div>
-      </section>
+      </div>
 
-      <section class="card" aria-labelledby="shoppingHeading">
-        <h2 id="shoppingHeading">Inköpslista</h2>
-        <form id="shoppingForm" class="inline-form">
-          <label class="sr-only" for="shoppingInput">Lägg till vara</label>
-          <input id="shoppingInput" placeholder="Lägg till vara">
-          <button class="secondary-btn" type="submit">Lägg till</button>
-        </form>
-        <ul id="shoppingList" class="shopping-list"></ul>
-        <button id="clearShoppingBtn" class="ghost-btn" type="button">Rensa avbockade</button>
-      </section>
+      <div id="food-recipes" class="food-panel">
+        <section class="card" aria-labelledby="koketHeading">
+          <h2 id="koketHeading">Veckans Köket-recept</h2>
+          <p class="muted">Sex handplockade länkkort som roterar varje vecka ur en större pool. Appen hämtar inte nya recept automatiskt från Köket.se. Bilderna är inspirationsbilder, inte Köket.se:s egna.</p>
+          <div id="koketWeekList"></div>
+          <div class="button-row">
+            <button id="koketNextWeekBtn" class="secondary-btn" type="button">Visa nästa veckas urval</button>
+            <button id="koketAllBtn" class="secondary-btn" type="button">Visa hela poolen</button>
+          </div>
+          <div id="koketAllList" hidden></div>
+        </section>
+
+        <section class="card" aria-labelledby="ownLinkHeading">
+          <h2 id="ownLinkHeading">Mina Köket-länkar</h2>
+          <p class="muted">Klistra in en länk från koket.se så blir den ett eget kort här.</p>
+          <form id="ownLinkForm" class="inline-form">
+            <label class="sr-only" for="ownLinkInput">Köket.se-länk</label>
+            <input id="ownLinkInput" type="url" placeholder="https://www.koket.se/…">
+            <button class="secondary-btn" type="submit">Lägg till</button>
+          </form>
+          <p id="ownLinkMessage" role="status"></p>
+          <div id="ownLinkList"></div>
+        </section>
+
+        <div class="card">
+          <h2>Appens egna recept</h2>
+          <label class="check-row"><input type="checkbox" id="mealPrepOnly"> Visa bara matlådevänliga recept</label>
+        </div>
+        <div id="recipeList"></div>
+      </div>
+
+      <div id="food-menu" class="food-panel" hidden>
+        <section class="card" aria-labelledby="menuHeading">
+          <h2 id="menuHeading">Veckomeny</h2>
+          <p class="muted">Välj rätter för veckan. Egna recept lägger ingredienser på inköpslistan; Köket-kort öppnas hos Köket.se för mått och inköp.</p>
+          <div id="menuList"></div>
+          <div class="button-row">
+            <button id="suggestMenuBtn" class="secondary-btn" type="button">Föreslå meny</button>
+            <button id="menuToShoppingBtn" class="primary-btn" type="button">Lägg menyn på inköpslistan</button>
+          </div>
+          <p id="menuMessage" role="status"></p>
+        </section>
+      </div>
+
+      <div id="food-shopping" class="food-panel" hidden>
+        <section class="card" aria-labelledby="shoppingHeading">
+          <h2 id="shoppingHeading">Inköpslista</h2>
+          <form id="shoppingForm" class="inline-form">
+            <label class="sr-only" for="shoppingInput">Lägg till vara</label>
+            <input id="shoppingInput" placeholder="Lägg till vara">
+            <button class="secondary-btn" type="submit">Lägg till</button>
+          </form>
+          <ul id="shoppingList" class="shopping-list"></ul>
+          <div class="button-row sticky-actions">
+            <button id="shareShoppingBtn" class="primary-btn" type="button">Överför till Anteckningar</button>
+            <button id="copyShoppingBtn" class="secondary-btn" type="button">Kopiera inköpslistan</button>
+            <button id="downloadShoppingBtn" class="secondary-btn" type="button">Ladda ner som textfil</button>
+            <button id="clearShoppingBtn" class="ghost-btn" type="button">Rensa avbockade</button>
+          </div>
+          <p id="shoppingMessage" role="status"></p>
+          <p class="muted small">Bara obockade varor tas med vid överföring.</p>
+        </section>
+
+        <section class="card" aria-labelledby="pantryHeading">
+          <h2 id="pantryHeading">Skafferi, frys &amp; kyl</h2>
+          <p class="muted">Markera vad du redan har hemma. De ingredienserna hoppas över automatiskt när recept eller veckomeny läggs på inköpslistan.</p>
+          <div id="pantryQuick" class="chip-row"></div>
+          <form id="pantryForm" class="inline-form">
+            <label class="sr-only" for="pantryInput">Vara hemma</label>
+            <input id="pantryInput" placeholder="T.ex. ris">
+            <select id="pantryPlace" aria-label="Plats"><option>Skafferi</option><option>Frys</option><option>Kyl</option></select>
+            <button class="secondary-btn" type="submit">Lägg till</button>
+          </form>
+          <ul id="pantryList" class="shopping-list"></ul>
+        </section>
+      </div>
     </section>
 
+    <!-- PROGRESS -->
     <section id="view-progress" class="view" aria-labelledby="progressHeading">
       <div class="card intro-card">
         <h2 id="progressHeading">Din progress</h2>
@@ -117,27 +264,11 @@
         <ul id="milestones" class="milestone-list"></ul>
         <h3>Personbästa</h3>
         <div id="personalBests"></div>
+        <h3>Känsla efter pass</h3>
+        <div id="feelingSummary"></div>
       </section>
-      <section class="card">
-        <h2>Senaste pass</h2>
-        <div id="sessionHistory"></div>
-      </section>
-    </section>
-
-    <section id="view-more" class="view" aria-labelledby="moreHeading">
-      <div class="card intro-card">
-        <h2 id="moreHeading">Mer</h2>
-        <p>All data sparas bara i den här webbläsaren på din telefon. Ingen inloggning och ingen server.</p>
-      </div>
-
-      <section class="card">
-        <h2>Mjuk påminnelse</h2>
-        <p class="muted">Välj två dagar som brukar passa. Påminnelsen visas i appen – den kan flyttas eller hoppas över utan skuldkänsla.</p>
-        <div id="reminderDays" class="day-grid"></div>
-      </section>
-
-      <section class="card">
-        <h2>Kroppsmått och bilder</h2>
+      <details class="card">
+        <summary>Kroppsmått och bilder (valfritt, privat)</summary>
         <label class="check-row"><input type="checkbox" id="bodyLogToggle"> Slå på privat logg för kroppsmått och progressbilder</label>
         <div id="bodyLog" hidden>
           <form id="measurementForm">
@@ -153,8 +284,60 @@
           <div id="measurementList"></div>
           <div id="photoList" class="photo-grid"></div>
         </div>
-      </section>
+      </details>
+    </section>
 
+    <!-- MINA PASS -->
+    <section id="view-mypasses" class="view" aria-labelledby="myPassesHeading">
+      <div class="card intro-card">
+        <h2 id="myPassesHeading">Mina pass</h2>
+        <p>Dina sparade pass och din träningshistorik på ett ställe.</p>
+        <div class="sub-tabs" role="tablist" aria-label="Mina pass">
+          <button type="button" data-mypass-tab="saved" class="sub-tab active">Sparade pass</button>
+          <button type="button" data-mypass-tab="history" class="sub-tab">Historik</button>
+        </div>
+      </div>
+      <div id="mypass-saved" class="mypass-panel">
+        <section class="card">
+          <h2>Sparade pass</h2>
+          <div id="savedPassList"></div>
+          <div class="button-row">
+            <button id="myCreateBtn" class="secondary-btn" type="button">Skapa eget pass</button>
+          </div>
+        </section>
+        <section class="card" aria-labelledby="importPassHeading">
+          <h2 id="importPassHeading">Lägg till pass från kompis</h2>
+          <p class="muted">Klistra in delningskoden du fått av din kompis.</p>
+          <label>Delningskod <textarea id="importCodeInput" rows="3" placeholder="PASS1.…"></textarea></label>
+          <button id="importCodeBtn" class="secondary-btn" type="button">Förhandsvisa passet</button>
+          <div id="importPreview"></div>
+          <p id="importMessage" role="status"></p>
+        </section>
+      </div>
+      <div id="mypass-history" class="mypass-panel" hidden>
+        <section class="card">
+          <h2>Historik</h2>
+          <div id="sessionHistory"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- MER -->
+    <section id="view-more" class="view" aria-labelledby="moreHeading">
+      <div class="card intro-card">
+        <h2 id="moreHeading">Mer</h2>
+        <p>All data sparas bara i den här webbläsaren på din telefon. Ingen inloggning och ingen server.</p>
+      </div>
+      <section class="card">
+        <h2>Mjuk påminnelse</h2>
+        <p class="muted">Välj två dagar som brukar passa. Påminnelsen visas i appen – den kan flyttas eller hoppas över utan skuldkänsla.</p>
+        <div id="reminderDays" class="day-grid"></div>
+      </section>
+      <section class="card">
+        <h2>Smaklista</h2>
+        <p class="muted">Recepten i appen undviker:</p>
+        <ul><li>Bönor</li><li>Hela kikärtor (biffar, falafel och hummus går bra)</li><li>Majs</li><li>Ärtor</li></ul>
+      </section>
       <section class="card">
         <h2>Backup</h2>
         <p class="muted">Exportera ibland, särskilt innan du byter telefon eller rensar webbläsardata.</p>
@@ -164,7 +347,6 @@
         </div>
         <p id="backupMessage" role="status"></p>
       </section>
-
       <section class="card">
         <h2>Lägg till på iPhone-hemskärmen</h2>
         <ol>
@@ -182,10 +364,11 @@
     <button id="restTimerStop" type="button">Stäng</button>
   </div>
 
-  <nav class="bottom-nav" aria-label="Huvudmeny">
+  <nav class="bottom-nav five" aria-label="Huvudmeny">
     <button type="button" data-view="training" class="active">Träning</button>
     <button type="button" data-view="food">Mat &amp; recept</button>
     <button type="button" data-view="progress">Progress</button>
+    <button type="button" data-view="mypasses">Mina pass</button>
     <button type="button" data-view="more">Mer</button>
   </nav>
 
