@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#176b5b">
+  <meta name="description" content="Enkel tränings- och matapp för nybörjare. Pass, progress och billiga recept – sparas bara på din telefon.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Träning">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" href="icons/icon-192.png" sizes="192x192">
+  <link rel="stylesheet" href="styles.css">
+  <title>Träningsapp</title>
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <p class="eyebrow">Din egen app · sparas på telefonen</p>
+      <h1>Träningsapp</h1>
+    </div>
+    <button id="installBtn" class="ghost-btn" type="button" hidden>Installera</button>
+  </header>
+
+  <div id="reminderBanner" class="banner" hidden></div>
+
+  <main>
+    <section id="view-training" class="view active" aria-labelledby="trainingHeading">
+      <h2 id="trainingHeading" class="sr-only">Träning</h2>
+      <div class="card intro-card">
+        <h2>Starkt, lugnt och lagom</h2>
+        <p>Två pass i veckan räcker bra i början. Varje pass tar ungefär 30–45 minuter. Välj en vikt där du har 3–4 repetitioner kvar i tanken – inga jättetunga lyft.</p>
+        <div class="pass-tabs" role="tablist" aria-label="Välj pass">
+          <button type="button" data-pass="A" class="pass-tab active">Pass A</button>
+          <button type="button" data-pass="B" class="pass-tab">Pass B</button>
+          <button type="button" data-pass="mini" class="pass-tab">Bara gå dit</button>
+        </div>
+        <p id="passSummary" class="muted"></p>
+      </div>
+
+      <div id="exerciseList"></div>
+
+      <form id="finishForm" class="card">
+        <h2>Hur kändes passet?</h2>
+        <label>Datum <input type="date" id="sessionDate" required></label>
+        <div class="grid2">
+          <label>Energi efteråt
+            <select id="feelingEnergy"><option value="">Välj</option><option>Låg</option><option>Okej</option><option>Bra</option><option>Full av energi</option></select>
+          </label>
+          <label>Träningsvärk just nu
+            <select id="feelingSoreness"><option value="">Välj</option><option>Ingen</option><option>Lätt</option><option>Måttlig</option><option>Mycket</option></select>
+          </label>
+        </div>
+        <label>Ryggen
+          <select id="feelingBack"><option value="">Välj</option><option>Känns bra</option><option>Lätt stel</option><option>Ont</option><option>Strålande smärta/domningar</option></select>
+        </label>
+        <label>Anteckning <textarea id="sessionNote" rows="2" placeholder="Valfritt, t.ex. maskinen var upptagen"></textarea></label>
+        <p class="warning">Skarp eller strålande smärta, domningar eller svaghet i benen är stoppsignaler. Backa och prata med fysioterapeut eller vården.</p>
+        <button class="primary-btn" type="submit">Spara passet</button>
+        <p id="saveMessage" class="success" role="status"></p>
+      </form>
+
+      <details class="card">
+        <summary>Om skolios och träning</summary>
+        <p>Träning rätar normalt inte ut en vuxen skolioskurva, men styrka i ben, rygg, höfter och bål kan göra vardagen lättare och kroppen mer tålig. Schemat är symmetriskt och undviker tunga lyft, belastad vridning och tunga vikter på axlarna.</p>
+        <p>Övningar som är särskilt anpassade efter kurvans riktning, till exempel Schroth eller SEAS, bör läras ut av en fysioterapeut som känner till din kurva. Gissa inte vilken sida som ska tränas extra.</p>
+      </details>
+    </section>
+
+    <section id="view-food" class="view" aria-labelledby="foodHeading">
+      <div class="card intro-card">
+        <h2 id="foodHeading">Billig mat som mättar</h2>
+        <p>Enkla, kalorisnåla recept med bra protein. Inga bönor, inga hela kikärtor, ingen majs och inga ärtor. Kikärtsbiffar, falafel och hummus är däremot med.</p>
+        <label class="check-row"><input type="checkbox" id="mealPrepOnly"> Visa bara matlådevänliga recept</label>
+      </div>
+      <div id="recipeList"></div>
+
+      <section class="card" aria-labelledby="menuHeading">
+        <h2 id="menuHeading">Veckomeny</h2>
+        <p class="muted">Välj några rätter för veckan och lägg alla ingredienser på inköpslistan.</p>
+        <div id="menuList"></div>
+        <div class="button-row">
+          <button id="suggestMenuBtn" class="secondary-btn" type="button">Föreslå meny</button>
+          <button id="menuToShoppingBtn" class="primary-btn" type="button">Lägg menyn på inköpslistan</button>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="shoppingHeading">
+        <h2 id="shoppingHeading">Inköpslista</h2>
+        <form id="shoppingForm" class="inline-form">
+          <label class="sr-only" for="shoppingInput">Lägg till vara</label>
+          <input id="shoppingInput" placeholder="Lägg till vara">
+          <button class="secondary-btn" type="submit">Lägg till</button>
+        </form>
+        <ul id="shoppingList" class="shopping-list"></ul>
+        <button id="clearShoppingBtn" class="ghost-btn" type="button">Rensa avbockade</button>
+      </section>
+    </section>
+
+    <section id="view-progress" class="view" aria-labelledby="progressHeading">
+      <div class="card intro-card">
+        <h2 id="progressHeading">Din progress</h2>
+        <div id="progressStats" class="stats-grid"></div>
+      </div>
+      <section class="card">
+        <h2>Pass per vecka</h2>
+        <div id="weeklyChart" class="bar-chart" aria-label="Diagram över pass per vecka"></div>
+      </section>
+      <section class="card">
+        <h2>Viktutveckling</h2>
+        <label>Övning <select id="chartExercise"></select></label>
+        <div id="weightChart"></div>
+      </section>
+      <section class="card">
+        <h2>Milstolpar</h2>
+        <ul id="milestones" class="milestone-list"></ul>
+        <h3>Personbästa</h3>
+        <div id="personalBests"></div>
+      </section>
+      <section class="card">
+        <h2>Senaste pass</h2>
+        <div id="sessionHistory"></div>
+      </section>
+    </section>
+
+    <section id="view-more" class="view" aria-labelledby="moreHeading">
+      <div class="card intro-card">
+        <h2 id="moreHeading">Mer</h2>
+        <p>All data sparas bara i den här webbläsaren på din telefon. Ingen inloggning och ingen server.</p>
+      </div>
+
+      <section class="card">
+        <h2>Mjuk påminnelse</h2>
+        <p class="muted">Välj två dagar som brukar passa. Påminnelsen visas i appen – den kan flyttas eller hoppas över utan skuldkänsla.</p>
+        <div id="reminderDays" class="day-grid"></div>
+      </section>
+
+      <section class="card">
+        <h2>Kroppsmått och bilder</h2>
+        <label class="check-row"><input type="checkbox" id="bodyLogToggle"> Slå på privat logg för kroppsmått och progressbilder</label>
+        <div id="bodyLog" hidden>
+          <form id="measurementForm">
+            <div class="grid2">
+              <label>Datum <input type="date" id="measurementDate" required></label>
+              <label>Midja (cm) <input type="number" id="measurementWaist" min="0" step="0.1" inputmode="decimal"></label>
+            </div>
+            <label>Vikt (kg, valfritt) <input type="number" id="measurementWeight" min="0" step="0.1" inputmode="decimal"></label>
+            <button class="secondary-btn" type="submit">Spara mått</button>
+          </form>
+          <label>Progressbild <input type="file" id="photoInput" accept="image/*"></label>
+          <p class="muted">Bilder krymps och sparas lokalt. De skickas ingenstans.</p>
+          <div id="measurementList"></div>
+          <div id="photoList" class="photo-grid"></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Backup</h2>
+        <p class="muted">Exportera ibland, särskilt innan du byter telefon eller rensar webbläsardata.</p>
+        <div class="button-row">
+          <button id="exportBtn" class="primary-btn" type="button">Exportera backup</button>
+          <label class="secondary-btn file-label">Importera backup<input id="importInput" type="file" accept="application/json" hidden></label>
+        </div>
+        <p id="backupMessage" role="status"></p>
+      </section>
+
+      <section class="card">
+        <h2>Lägg till på iPhone-hemskärmen</h2>
+        <ol>
+          <li>Öppna appens länk i Safari.</li>
+          <li>Tryck på delningsknappen.</li>
+          <li>Välj <strong>Lägg till på hemskärmen</strong>.</li>
+          <li>Tryck på <strong>Lägg till</strong>. Nu öppnas appen från ikonen.</li>
+        </ol>
+      </section>
+    </section>
+  </main>
+
+  <div id="restTimer" class="rest-timer" hidden>
+    <strong id="restTimerText">Vila 60 sek</strong>
+    <button id="restTimerStop" type="button">Stäng</button>
+  </div>
+
+  <nav class="bottom-nav" aria-label="Huvudmeny">
+    <button type="button" data-view="training" class="active">Träning</button>
+    <button type="button" data-view="food">Mat &amp; recept</button>
+    <button type="button" data-view="progress">Progress</button>
+    <button type="button" data-view="more">Mer</button>
+  </nav>
+
+  <script src="app.js"></script>
+</body>
+</html>
