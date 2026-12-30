@@ -149,6 +149,8 @@ let editingCustomExId = null;
 let customExImageData = "";
 let deferredInstallPrompt = null;
 let restInterval = null;
+let restHideTimeout = null;
+let sessionActive = false;
 const portions = {};
 
 function loadState(){
@@ -270,6 +272,7 @@ function renderTraining(){
   const items=gymMode?def.items.slice(gymIndex,gymIndex+1):def.items;
   const list=document.querySelector("#exerciseList");
   list.innerHTML=items.map(exerciseCard).join("");
+  document.querySelector("#sessionSection").hidden=!(sessionActive||gymMode);
   const bar=document.querySelector("#gymModeBar");
   bar.hidden=!gymMode;
   if(gymMode){
@@ -289,20 +292,31 @@ function renderTraining(){
   list.querySelectorAll("[data-rest]").forEach(btn=>btn.addEventListener("click",()=>startRestTimer(Number(btn.dataset.rest))));
 }
 
+function stopRestTimer(){
+  clearInterval(restInterval);restInterval=null;
+  clearTimeout(restHideTimeout);restHideTimeout=null;
+  document.querySelector("#restTimer").hidden=true;
+}
 function startRestTimer(seconds){
-  clearInterval(restInterval);
+  stopRestTimer();
   const box=document.querySelector("#restTimer");
   const text=document.querySelector("#restTimerText");
   let left=seconds;
   box.hidden=false;
-  const tick=()=>{text.textContent=left>0?`Vila ${left} sek`:"Klart – nästa set!";if(left<=0){clearInterval(restInterval);navigator.vibrate?.(200)}left--};
+  const tick=()=>{
+    text.textContent=left>0?`Vila ${left} sek`:"Klart – nästa set!";
+    if(left<=0){
+      clearInterval(restInterval);restInterval=null;navigator.vibrate?.(200);
+      restHideTimeout=setTimeout(stopRestTimer,4000);
+    }
+    left--;
+  };
   tick();restInterval=setInterval(tick,1000);
 }
-document.querySelector("#restTimerStop").addEventListener("click",()=>{
-  clearInterval(restInterval);document.querySelector("#restTimer").hidden=true;
-});
+document.querySelector("#restTimerStop").addEventListener("click",stopRestTimer);
 document.querySelector("#startPassBtn").addEventListener("click",()=>{
-  document.querySelector("#exerciseList").scrollIntoView({behavior:"smooth"});
+  sessionActive=true;renderTraining();
+  document.querySelector("#sessionSection").scrollIntoView({behavior:"smooth"});
 });
 document.querySelector("#changePassBtn").addEventListener("click",event=>{
   const panel=document.querySelector("#changePassPanel");
@@ -313,7 +327,7 @@ document.querySelectorAll(".pass-tab").forEach(btn=>btn.addEventListener("click"
   currentPass=btn.dataset.pass;draft.passItems=null;gymMode=false;gymIndex=0;saveDraft();renderTraining();
 }));
 document.querySelector("#gymModeBtn").addEventListener("click",()=>{
-  gymMode=true;gymIndex=0;renderTraining();
+  gymMode=true;sessionActive=true;gymIndex=0;renderTraining();
   document.querySelector("#gymModeBar").scrollIntoView({behavior:"smooth"});
 });
 document.querySelector("#gymExitBtn").addEventListener("click",()=>{gymMode=false;renderTraining()});
@@ -353,7 +367,7 @@ document.querySelector("#finishForm").addEventListener("submit",event=>{
   peppisCelebrate=true;
   currentPass=nextPassSuggestion();
   draft={pass:currentPass,sets:{}};
-  gymMode=false;gymIndex=0;
+  gymMode=false;sessionActive=false;gymIndex=0;stopRestTimer();
   saveDraft();
   document.querySelector("#saveMessage").textContent="Passet är sparat. Bra jobbat! Nästa pass är "+currentPassDef().label+".";
   event.target.reset();
@@ -496,8 +510,8 @@ function startCustomItems(label,items){
   currentPass="custom-temp";
   draft.passItems=JSON.parse(JSON.stringify(items));
   draft.passLabel=label;
-  gymMode=false;gymIndex=0;saveDraft();renderTraining();
-  document.querySelector("#exerciseList").scrollIntoView({behavior:"smooth"});
+  gymMode=false;sessionActive=true;gymIndex=0;saveDraft();renderTraining();
+  document.querySelector("#sessionSection").scrollIntoView({behavior:"smooth"});
 }
 
 /* ---------- Egna övningar ---------- */
@@ -730,7 +744,7 @@ function renderSavedPasses(){
     </div>`).join("");
   box.querySelectorAll("[data-start-saved]").forEach(btn=>btn.addEventListener("click",()=>{
     currentPass="custom:"+btn.dataset.startSaved;
-    draft.passItems=null;gymMode=false;gymIndex=0;saveDraft();renderTraining();showView("training");
+    draft.passItems=null;gymMode=false;sessionActive=true;gymIndex=0;saveDraft();renderTraining();showView("training");
   }));
   box.querySelectorAll("[data-delete-saved]").forEach(btn=>btn.addEventListener("click",()=>{
     const pass=state.customPasses.find(p=>p.id===btn.dataset.deleteSaved);
@@ -1424,6 +1438,7 @@ document.querySelector("#importInput").addEventListener("change",async event=>{
 
 /* ---------- Navigation & start ---------- */
 function showView(name){
+  if(name!=="training")stopRestTimer();
   document.querySelectorAll(".view").forEach(view=>view.classList.toggle("active",view.id===`view-${name}`));
   document.querySelectorAll(".bottom-nav button").forEach(btn=>btn.classList.toggle("active",btn.dataset.view===name));
   window.scrollTo({top:0,behavior:"smooth"});
@@ -1444,6 +1459,7 @@ document.querySelector("#installBtn").addEventListener("click",async()=>{
 function renderAll(){renderTraining();renderStretch();renderFood();renderProgress();renderSavedPasses();renderReminder();renderBodyLog();renderPeppis();renderWeeklyGoal();renderSettings();renderLunchboxReminder()}
 syncCustomExercises();
 applyTheme();
+sessionActive=Object.values(draft.sets||{}).some(sets=>sets?.some(s=>s.done));
 renderAll();
 if("serviceWorker" in navigator){
   window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));

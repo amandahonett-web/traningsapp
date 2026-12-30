@@ -163,6 +163,7 @@
         <button id="focusCloseBtn" class="ghost-btn" type="button">Stäng</button>
       </section>
 
+      <section id="sessionSection" hidden aria-label="Pågående pass">
       <div id="gymModeBar" class="card gym-bar" hidden>
         <strong id="gymModeProgress"></strong>
         <div class="button-row">
@@ -197,6 +198,7 @@
         </div>
         <p id="saveMessage" class="success" role="status"></p>
       </form>
+      </section>
 
       <details class="card">
         <summary>Om skolios och träning</summary>
@@ -467,7 +469,7 @@
 
   <div id="restTimer" class="rest-timer" hidden>
     <strong id="restTimerText">Vila 60 sek</strong>
-    <button id="restTimerStop" type="button">Stäng</button>
+    <button id="restTimerStop" type="button" aria-label="Stäng vilotimern">✕ Stäng</button>
   </div>
 
   <nav class="bottom-nav five" aria-label="Huvudmeny">

@@ -1,4 +1,4 @@
-const CACHE = "traningsapp-v3";
+const CACHE = "traningsapp-v4";
 const FILES = [
   "./",
   "./index.html",
