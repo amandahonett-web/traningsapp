@@ -67,3 +67,4 @@ Alla illustrationer i `assets/` och appikonerna i `icons/` är egna, enkla illus
 ## Hälsa
 
 Appen ger allmän träningsinformation och ersätter inte råd från fysioterapeut eller vårdpersonal. Vid skolios bör övningar som är specifikt anpassade efter kurvans riktning läras ut av någon som känner till den individuella kurvan. Avbryt vid skarp eller strålande smärta, domningar eller svaghet.
+
